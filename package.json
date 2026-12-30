@@ -1,0 +1,19 @@
+{
+  "name": "@local/dsh-pro-agent-preset",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal Pro-mode Agent preset for DeepSeek Harness, derived from the shipped standard template.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "scripts": {
+    "verify": "node scripts/verify-preset.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

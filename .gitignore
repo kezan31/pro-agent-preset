@@ -1,0 +1,21 @@
+# Dependencies and local caches
+node_modules/
+.pnpm-store/
+.cache/
+*.tsbuildinfo
+
+# Secrets and local environment files
+.env
+.env.*
+.credentials*
+*.pem
+*.key
+
+# DSH local state: never commit credentials, sessions or profile data
+.dsh/
+.ptc-repl-*
+
+# Logs and OS/editor junk
+*.log
+.DS_Store
+Thumbs.db
