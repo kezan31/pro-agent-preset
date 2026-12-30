@@ -42,12 +42,13 @@
 | 5 | `compaction/compaction-basic` | `config.headroomTokens: 8192` | standard 默认仍为 65536；小窗口下会把压力阈值压到 `retainTokens` 以下，`resolveCompactSpec` 抛 `TargetPressureConfigError`，自动压缩只 warn 一次后永久静默失效。升级时用当前实现再确认此结论是否仍成立 |
 | 6 | `delegation/tool-subagent-fork` | `disabled: true` | 关闭 fork 委派工具 |
 | 7 | `delegation/tool-workflow` | `disabled: true` | 关闭 workflow 模型工具；`workflow-ptc` 行本身仍保留 |
+| 8 | `skill-filesystem.config.customSkillDirs` | 在 DSH 自带 skill 目录之后追加本仓库的 `skills/` 目录 | 让 [skills/](../skills) 下的自用 skill 随 Pro 读取；原 DSH 自带路径必须保留，`includeDefaultRoots` 保持默认 true 以便同时读取 `~/.dsh/skills` |
 
 以下内容是 **standard 模板自带的**，每次随模板自动跟随，不要登记成自定义项：
 `tool-cordis`（`cordis_inspect`）、`tool-document`（旧 `tool-office` / `@deepseek-ai/dsh-tool-office` 已改名）、
 `tool-subagent-control.config.interrupt: false`、`tool-fs` 默认提供的 `apply_patch`、
 `tool-fs-search.sampleOverCapGlobResults: false`、`tool-result-pruner` 的三个阈值、
-`tool-todo.allowParallelInProgress: true`、`tool-web` 配置、`skill-filesystem.customSkillDirs` 等。
+`tool-todo.allowParallelInProgress: true`、`tool-web` 配置等。
 
 ## 升级步骤
 
@@ -123,7 +124,7 @@ node scripts\verify-preset.mjs     # 或 npm run verify；必须以 PASS 结束
 
 脚本会对照已安装 DSH 的 standard 模板：确认行集合一致、所有插件包能在安装目录解析、
 [清单](#自定义项清单)的自定义仍在、`tool-document` 和 `tool-cordis` 由模板带入、旧 `tool-office` 不存在。
-若脚本因模板合法变化而失败，先判断是模板更新还是自定义丢失，再同步脚本期望。
+脚本还会检查仓库 `skills/` 的目录、frontmatter 与 `SKILL.md` 引用的脚本文件。若脚本因模板合法变化而失败，先判断是模板更新还是自定义丢失，再同步脚本期望。
 
 **6.2 dump-config 校验**
 
@@ -162,4 +163,4 @@ preset 定义在启动时装载，改完要重启 `dsh web`（或重新加载 pr
 
 | 日期 | 从 → 到 | 使用的指南 | 结果 |
 | --- | --- | --- | --- |
-| 2026-12-30 | 0.2.2 手工 Pro → `0.3.0-rc.5` | `v0.2.3-alpha.2/office-tools-renamed-document`、`v0.2.3-alpha.2/apply-patch-default-on`、`v0.3.0-rc.2/cua-default-enabled`（profile 级） | 从 standard 模板整份重建并重放[自定义项清单](#自定义项清单)；同日移除 subagent 的 `agentOptions` 兜底路由；补 `engines.dsh`、校验脚本与公开文档；静态校验通过 |
+| 2026-12-30 | 0.2.2 手工 Pro → `0.3.0-rc.5` | `v0.2.3-alpha.2/office-tools-renamed-document`、`v0.2.3-alpha.2/apply-patch-default-on`、`v0.3.0-rc.2/cua-default-enabled`（profile 级） | 从 standard 模板整份重建并重放[自定义项清单](#自定义项清单)；同日移除 subagent 的 `agentOptions` 兜底路由；补 `engines.dsh`、校验脚本与公开文档；将 `arch`、`arch-guard`、`exec`、`pm-maint`、`perf-bottleneck` 移入仓库 `skills/` 并登记为第 8 项自定义；静态校验通过 |

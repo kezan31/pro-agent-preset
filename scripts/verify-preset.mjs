@@ -125,6 +125,9 @@ check(typeof prefix === 'string' && prefix.startsWith('你由 {{model}} 模型�
 check(row('command-goal')?.disabled === true && row('tool-goal')?.disabled === true, 'command-goal and tool-goal are disabled')
 check(row('planning/plan-mode')?.disabled === true, 'plan-mode is disabled')
 check(row('compaction/compaction-basic')?.config?.headroomTokens === 8192, 'compaction-basic headroomTokens is 8192')
+const skillDirs = row('skill-filesystem')?.config?.customSkillDirs
+check(Array.isArray(skillDirs) && skillDirs.some(d => typeof d === 'string' && d.includes('@deepseek-ai/dsh-agent-preset/package.json')) && skillDirs.some(d => typeof d === 'string' && d.includes('@local/dsh-pro-agent-preset/package.json')),
+  'skill-filesystem keeps the DSH skill dir and appends this repo skills dir')
 check(row('delegation/tool-subagent')?.config?.agentOptions === undefined,
   'tool-subagent has no pinned agentOptions fallback route')
 check(row('delegation/tool-subagent-fork')?.disabled === true, 'tool-subagent-fork is disabled')
@@ -135,6 +138,40 @@ check(row('delegation/tool-subagent-control')?.config?.interrupt === false, 'too
 check(row('tool-document')?.name === '@deepseek-ai/dsh-tool-document', 'tool-document uses @deepseek-ai/dsh-tool-document')
 check(row('tool-cordis')?.name === '@deepseek-ai/dsh-tool-cordis', 'tool-cordis is present for cordis_inspect')
 check(row('tool-fs')?.config?.applyPatch === undefined, 'tool-fs leaves applyPatch to the standard default')
+
+console.log('\n[7] repo-local skills')
+
+const skillsDir = path.join(ROOT, 'skills')
+const expectedSkills = ['arch', 'arch-guard', 'exec', 'pm-maint', 'perf-bottleneck']
+const actualSkills = fs.readdirSync(skillsDir, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name).sort()
+check(JSON.stringify(actualSkills) === JSON.stringify([...expectedSkills].sort()),
+  `skills/ contains the expected skill directories (${expectedSkills.join(', ')})`)
+
+const badSkills = []
+const missingResources = []
+for (const name of expectedSkills) {
+  const file = path.join(skillsDir, name, 'SKILL.md')
+  if (!fs.existsSync(file)) {
+    badSkills.push(`${name}: missing SKILL.md`)
+    continue
+  }
+  const text = fs.readFileSync(file, 'utf8')
+  const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)
+  if (!fm) {
+    badSkills.push(`${name}: no frontmatter`)
+    continue
+  }
+  const meta = yaml.parse(fm[1]) || {}
+  if (meta.name !== name) badSkills.push(`${name}: frontmatter name is ${JSON.stringify(meta.name)}`)
+  if (typeof meta.description !== 'string' || meta.description.trim() === '') badSkills.push(`${name}: missing description`)
+  for (const match of text.matchAll(/scripts\/([A-Za-z0-9_.-]+\.(?:py|ps1))/g)) {
+    const resource = path.join(skillsDir, name, 'scripts', match[1])
+    if (!fs.existsSync(resource)) missingResources.push(`${name}: scripts/${match[1]}`)
+  }
+}
+check(badSkills.length === 0, 'every repo-local SKILL.md has frontmatter with matching name and description' + (badSkills.length ? `; ${badSkills.join('; ')}` : ''))
+check(missingResources.length === 0, 'every scripts/ resource referenced by SKILL.md exists' + (missingResources.length ? `; missing: ${missingResources.join(', ')}` : ''))
+check(!fs.existsSync(path.join(skillsDir, 'arch', 'scripts', '__pycache__')), 'no generated __pycache__ was copied into skills/')
 
 console.log(`\n${failures === 0 ? 'PASS' : 'FAIL'}: ${checks - failures}/${checks} checks passed.`)
 process.exit(failures === 0 ? 0 : 1)

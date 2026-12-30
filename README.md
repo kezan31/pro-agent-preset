@@ -36,10 +36,20 @@
 启用的主要是 DSH 标准能力：
 
 - 文件读写、编辑、搜索、`apply_patch`，Windows 用 PowerShell、其他平台用 Bash，含后台任务；
-- Skills、时间上下文、仓库指令、待办、网页搜索/抓取、`ask_user_question`、`present`；
+- Skills、时间上下文、仓库指令、待办、网页搜索/抓取、`ask_user_question`、`present`；其中 5 个自用 skill 随仓库 [skills/](skills) 提供（见下）；
 - `subagent` 子代理及其消息、模型发现能力；
 - `tool-document`（加载 `office` skill 后提供 `document_*` 工具）、`cordis_inspect`、插件管理工具；
 - 上下文自动压缩与工具结果裁剪。
+
+## 仓库自带 skills
+
+[skills/](skills) 下的 5 个 skill 通过 `skill-filesystem.customSkillDirs` 随 Pro 预设加载，并与 DSH 自带 skills、`~/.dsh/skills` 合并到同一个目录。各 skill 的完整规则与触发条件以其 `SKILL.md` 为准：
+
+- [arch](skills/arch/SKILL.md)：`/arch`，架构参谋与项目级侦察；
+- [arch-guard](skills/arch-guard/SKILL.md)：`/arch` 流程中的读写与等待边界；
+- [exec](skills/exec/SKILL.md)：`/exec`，完整代码编排与快速修改；
+- [pm-maint](skills/pm-maint/SKILL.md)：`/pm-maint`，项目维护（微重构）原则；
+- [perf-bottleneck](skills/perf-bottleneck/SKILL.md)：`/perf-bottleneck`，瓶颈与耗时优化。
 
 ## 安装
 
