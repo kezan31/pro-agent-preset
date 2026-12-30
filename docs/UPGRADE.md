@@ -139,7 +139,7 @@ Select-String -Path $env:TEMP\dsh-dump-config.txt -Pattern 'id: preset-pro-agent
 
 **6.3 重启后的运行时校验**
 
-preset 定义在启动时装载，改完要重启 `dsh web`（或重新加载 profile），再用**新 Session**选择「Pro模式」：
+preset 定义在启动时装载。修改过 preset 定义或 profile 的 preset 默认值后，要**完全重启 `dsh web` 进程**，再用**新 Session**选择「Pro模式」；不要只刷新浏览器或依赖热更新（见[故障排查](#故障排查)）：
 
   - 预设列表没有加载失败 / `agent-preset/invalid` 报错；
   - 系统提示词是 Pro 的自定义 persona（`{{model}}` 已替换）；
@@ -151,6 +151,20 @@ preset 定义在启动时装载，改完要重启 `dsh web`（或重新加载 pr
 
 升级后确认 bundle 仍已注册、默认 preset 仍指向 `pro-agent`；注册与默认值配置见
 [README · 安装](../README.md#安装)。`ui-cua` 等其它 profile 插件的默认变化按各自指南处理。
+
+## 故障排查
+
+### 新建会话报 `dsh-scope: scope key is already bound to a parent`
+
+现象：修改 `cordis.patch.yml` 或 profile 的 preset 默认值后，没有重启 DSH Host，点击新建会话得到：
+
+```text
+gateway/internal: failed to create session: Error: dsh-scope: scope key is already bound to a parent; re-linking requires the binding returned by the original bind
+```
+
+原因与处理：Web 的新会话会复用工作区内第一个未开始的空白 Session，并为其切换默认 preset（DSH 自带升级指南 `v0.2.1-rc.2/new-session-blank-reuse`）。旧空白 Agent 的 scope 已经绑定过父级；运行中进程的 preset 定义热更新后再次 `bind`，就会触发 `dsh-scope` 的单次绑定保护（`dsh-agent-preset-registry/src/index.ts` 的 `join` → `bindScopeParent`；`dsh-scope/src/index.ts` 的报错）。这不是预设配置或 skill 目录导致的，无需回滚文件。
+
+**完全重启 `dsh web` 进程**（关闭旧进程再启动；刷新浏览器不够），然后新开 Session / 选择「Pro模式」即可。之后凡是修改 preset 定义或默认 preset，都先重启 Host 再做运行时验证。
 
 ## 回滚
 
